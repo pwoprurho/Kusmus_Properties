@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Shelter Luxury Homes | Premium Real Estate</title>
+    <meta name="description"
+        content="Discover exclusive luxury homes and premium estates in Nigeria. Seamless property ownership experience by Global Shelter.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='logo.jpg') }}">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="theme-color" content="#046BD2">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register("{{ url_for('static', filename='sw.js') }}")
+                    .then(reg => console.log('Service Worker registered', reg))
+                    .catch(err => console.log('Service Worker registration failed', err));
+            });
+        }
+    </script>
+</head>
+
+<body>
+    <!-- ── Navigation ── -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-brand">
+            <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Global Shelter Logo"
+                style="height: 50px; border-radius: 5px;">
+        </div>
+        <div class="nav-links" id="navLinks">
+            <a href="/" class="nav-link">Home</a>
+            {% if session.get('user_id') %}
+            <a href="/dashboard" class="nav-link">Dashboard</a>
+            <a href="/logout" class="nav-link">Logout</a>
+            {% else %}
+            <a href="/login" class="nav-link">Login</a>
+            {% endif %}
+            <a href="#estates" class="btn-primary" style="text-decoration:none;">Book Inspection</a>
+        </div>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </nav>
+
+    <!-- ── Mobile Overlay ── -->
+    <div class="mobile-overlay" id="mobileOverlay">
+        <a href="/" class="nav-link">Home</a>
+        {% if session.get('user_id') %}
+        <a href="/dashboard" class="nav-link">Dashboard</a>
+        <a href="/logout" class="nav-link">Logout</a>
+        {% else %}
+        <a href="/login" class="nav-link">Login</a>
+        {% endif %}
+        <a href="#estates" class="btn-primary" style="text-decoration:none;" onclick="closeMobile()">Book Inspection</a>
+    </div>
+
+    <!-- ── Hero ── -->
+    <header class="hero">
+        <div class="hero-content">
+            <span class="hero-tag">Premium Real Estate</span>
+            <h1 class="hero-title">Seamless Property Ownership in Nigeria</h1>
+            <p class="hero-subtitle">Discover exclusive luxury homes and premium estates designed for elegance and
+                comfort.</p>
+            <div class="hero-actions">
+                <a href="#estates" class="btn-primary" style="text-decoration:none;">View Portfolio</a>
+                <a href="/login" class="btn-outline" style="text-decoration:none;">Get Started</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ── Featured Estates ── -->
+    <section id="estates" class="section">
+        <div class="section-header reveal">
+            <span class="section-tag">Featured</span>
+            <h2 class="section-title">Our Featured Estates</h2>
+            <p class="section-desc">Explore our prestigious investment opportunities across Nigeria's prime locations.
+            </p>
+        </div>
+        <div class="grid-3">
+            {% for property in properties %}
+            <div class="card reveal">
+                <div class="card-img-wrapper">
+                    {% if property['image_url'] %}
+                    <img src="{{ url_for('static', filename=property['image_url']) }}" alt="{{ property['title'] }}">
+                    {% else %}
+                    <span>Luxury Property Preview</span>
+                    {% endif %}
+                </div>
+                <div class="card-content">
+                    <p class="card-location">📍 {{ property['location'] }}</p>
+                    <h3 class="card-title">{{ property['title'] }}</h3>
+                    <p class="card-price">₦{{ property['price'] }}</p>
+
+                    {% if session.get('user_id') %}
+                    <form action="/book/{{ property.id }}" method="POST" style="margin-top:20px;">
+                        <button type="submit" class="btn-primary" style="width: 100%;">Book Inspection</button>
+                    </form>
+                    {% else %}
+                    <form action="/api/leads" method="POST" class="lead-form">
+                        <input type="hidden" name="property_id" value="{{ property.id }}">
+                        <input type="text" name="name" placeholder="Full Name" required class="form-input">
+                        <input type="text" name="phone" placeholder="Phone Number" required class="form-input">
+                        <button type="submit" class="btn-primary" style="width:100%;">Inquire Now</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- ── Footer ── -->
+    <footer class="footer">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <h3>GLOBAL SHELTER</h3>
+                <p>Premium real estate solutions delivering seamless property ownership experiences across Nigeria.</p>
+            </div>
+            <div class="footer-col">
+                <h4>Quick Links</h4>
+                <ul class="footer-links">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="#estates">Properties</a></li>
+                    <li><a href="/login">Login</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Contact</h4>
+                <ul class="footer-links">
+                    <li><a href="#">info@globalshelter.ng</a></li>
+                    <li><a href="#">+234 800 000 0000</a></li>
+                    <li><a href="#">Lagos, Nigeria</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 Global Shelter Luxury Homes. All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // ── Hamburger Toggle ──
+        const hamburger = document.getElementById('hamburger');
+        const overlay = document.getElementById('mobileOverlay');
+
+        hamburger.addEventListener('click', () => {
+            hamburger.classList.toggle('active');
+            overlay.classList.toggle('open');
+            document.body.style.overflow = overlay.classList.contains('open') ? 'hidden' : '';
+        });
+
+        function closeMobile() {
+            hamburger.classList.remove('active');
+            overlay.classList.remove('open');
+            document.body.style.overflow = '';
+        }
+
+        // Close on overlay link click
+        overlay.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', closeMobile);
+        });
+
+        // ── Navbar Scroll Effect ──
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            navbar.classList.toggle('scrolled', window.scrollY > 60);
+        });
+
+        // ── Scroll Reveal ──
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+
+</html>

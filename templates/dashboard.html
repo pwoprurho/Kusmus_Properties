@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Global Shelter</title>
+    <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='logo.jpg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <!-- ── Top Navigation ── -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-brand">
+            <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Global Shelter Logo"
+                style="height: 50px; border-radius: 5px;">
+        </div>
+        <div class="nav-links" id="navLinks">
+            <a href="/" class="nav-link">Home</a>
+            <a href="/dashboard" class="nav-link">Dashboard</a>
+            <a href="/logout" class="nav-link">Logout</a>
+        </div>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </nav>
+
+    <!-- ── Mobile Overlay ── -->
+    <div class="mobile-overlay" id="mobileOverlay">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/dashboard" class="nav-link">Dashboard</a>
+        <a href="/logout" class="nav-link">Logout</a>
+    </div>
+
+    <!-- ── Dashboard Layout ── -->
+    <div class="dashboard-layout">
+        <!-- Sidebar (desktop) -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h3>Navigation</h3>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/dashboard" class="sidebar-link active">
+                    <span class="sidebar-icon">📊</span> Overview
+                </a>
+                <a href="/" class="sidebar-link">
+                    <span class="sidebar-icon">🏠</span> Properties
+                </a>
+                <a href="/logout" class="sidebar-link">
+                    <span class="sidebar-icon">🚪</span> Logout
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <div class="dashboard-welcome">
+                <h2>Welcome, {{ session['username'] }} <span class="role-badge">{{ session['role'] }}</span></h2>
+                <p>Here's an overview of your dashboard.</p>
+            </div>
+
+            {% if session['role'] in ['ADMIN', 'SUPA_ADMIN'] %}
+            <!-- ── Admin Stats ── -->
+            <div class="dashboard-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📋</div>
+                    <div class="stat-value">{{ total_bookings }}</div>
+                    <div class="stat-label">Total Bookings</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-value">{{ total_clients }}</div>
+                    <div class="stat-label">Total Clients</div>
+                </div>
+            </div>
+
+            <!-- ── Agent Performance ── -->
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>Agent Performance</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Agent</th>
+                            <th>Leads (Prospects/Clients)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for agent in agent_stats %}
+                        <tr>
+                            <td>{{ agent['username'] }}</td>
+                            <td>{{ agent['lead_count'] }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+
+            {% if session['role'] == 'AGENT' %}
+            <!-- ── Agent Leads ── -->
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>Your Leads</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Category</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lead in leads %}
+                        <tr>
+                            <td>{{ lead['username'] }}</td>
+                            <td><span class="role-badge">{{ lead['category'] }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ── Referral Link ── -->
+            <div class="referral-box">
+                <h4>📎 Your Referral Link</h4>
+                <div class="referral-link-wrapper">
+                    <div class="referral-link-display" id="refLink">
+                        {{ request.host_url }}register?ref={{ session['user_id'] }}
+                    </div>
+                    <button class="btn-copy" onclick="copyLink()">Copy Link</button>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if session['role'] == 'USER' %}
+            <!-- ── User Info ── -->
+            <div class="info-card">
+                <div class="stat-icon">🎉</div>
+                <h4>Thank you for your interest!</h4>
+                <p>Your journey is being tracked by your referral agent. Book an inspection to become a full client and
+                    unlock exclusive benefits.</p>
+                <a href="/" class="btn-primary"
+                    style="display:inline-block; margin-top:24px; text-decoration:none;">Browse Properties</a>
+            </div>
+            {% endif %}
+        </main>
+    </div>
+
+    <script>
+        // ── Hamburger Toggle ──
+        const hamburger = document.getElementById('hamburger');
+        const overlay = document.getElementById('mobileOverlay');
+
+        hamburger.addEventListener('click', () => {
+            hamburger.classList.toggle('active');
+            overlay.classList.toggle('open');
+            document.body.style.overflow = overlay.classList.contains('open') ? 'hidden' : '';
+        });
+
+        overlay.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', () => {
+                hamburger.classList.remove('active');
+                overlay.classList.remove('open');
+                document.body.style.overflow = '';
+            });
+        });
+
+        // ── Navbar Scroll ──
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            navbar.classList.toggle('scrolled', window.scrollY > 60);
+        });
+
+        // ── Copy Referral Link ──
+        function copyLink() {
+            const link = document.getElementById('refLink');
+            if (link) {
+                navigator.clipboard.writeText(link.textContent.trim()).then(() => {
+                    const btn = document.querySelector('.btn-copy');
+                    btn.textContent = 'Copied!';
+                    setTimeout(() => btn.textContent = 'Copy Link', 2000);
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>
